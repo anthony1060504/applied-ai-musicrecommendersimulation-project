@@ -29,6 +29,22 @@ Some prompts to answer:
 
 You can include a simple diagram or bullet list if helpful.
 
+Real-world music recommenders use listening behavior, song characteristics, and patterns across listeners to estimate what someone may enjoy next. This project focuses on a simple, explainable content-based approach: each `Song` has genre, mood, energy, tempo, valence, danceability, and acousticness features, while a `UserProfile` stores a favorite genre and mood, target energy, and acoustic preference. The `Recommender` will compare each song's features with the user's preferences using a weighted scoring rule that rewards closer matches, then rank the songs and return the highest-scoring recommendations.
+
+### Algorithm Recipe
+
+The user profile contains a `favorite_genre`, `favorite_mood`, and numeric targets for energy, acousticness (`likes_acoustic`), tempo in BPM, valence, and danceability. The recommender evaluates every song in `data/songs.csv` and adds these points:
+
+- **+2 points** when the song's genre matches `favorite_genre`.
+- **+1 point** when the song's mood matches `favorite_mood`.
+- **Up to +1 similarity point each** for energy, acousticness, tempo, valence, and danceability.
+
+For energy, acousticness, valence, and danceability, similarity is `1 - abs(song_value - target_value)`. For tempo, similarity is `max(0, 1 - abs(song_tempo_bpm - target_tempo_bpm) / 108)`, using the current catalog's 60–168 BPM span. The scores are added, all songs are sorted from highest to lowest, and the top `K` songs are returned.
+
+### Potential Biases
+
+Genre receives twice as many points as a mood match or any single numeric feature, so the system may over-prioritize a favorite genre and miss a great match from another genre. It also represents taste with one favorite genre and mood and a small set of audio features, so it may overlook preferences that are not captured by these fields.
+
 ---
 
 ## Getting Started
@@ -38,7 +54,7 @@ You can include a simple diagram or bullet list if helpful.
 1. Create a virtual environment (optional but recommended):
 
    ```bash
-   python -m venv .venv
+   pyth -m venv .venvon
    source .venv/bin/activate      # Mac or Linux
    .venv\Scripts\activate         # Windows
 

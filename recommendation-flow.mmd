@@ -1,0 +1,13 @@
+flowchart TD
+    Start([Start]) --> Prefs["Input: user profile<br/>favorite_genre, favorite_mood<br/>target_energy, likes_acoustic<br/>target_tempo_bpm, target_valence<br/>target_danceability"]
+    Start --> CSV["songs.csv<br/>18 song records"]
+    Prefs --> Score
+    CSV --> Load["Load song records<br/>initialize scored list"]
+    Load --> More{"More songs to judge?"}
+    More -- Yes --> Song["Select the next song"]
+    Song --> Score["Score this song<br/>Genre match: +2 points<br/>Mood match: +1 point<br/>Numeric similarities: up to +1 each<br/>energy, acousticness, tempo,<br/>valence, danceability"]
+    Score --> Save["Store song and score"]
+    Save --> More
+    More -- No --> Sort["Sort by score,<br/>highest first"]
+    Sort --> TopK["Select top K songs"]
+    TopK --> Output["Output: ranked recommendations"]
