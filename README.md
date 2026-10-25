@@ -87,15 +87,25 @@ You can add more tests in `tests/test_recommender.py`.
 Paste a sample of your recommender's output here as a text block so a reader can see what it produces:
 
 ```
-# e.g.:
-# User profile: genre=indie, mood=chill, energy=low
-# Recommendations:
-#   1. ...
-#   2. ...
-#   3. ...
-```
+Loaded songs: 18
+User profile: genre=pop, mood=happy, energy=0.8
 
-**Screenshot or video** *(optional)*: <!-- Insert a screenshot or demo video link here -->
+Top recommendations:
+
+1. Sunrise City - Score: 3.98
+Because: genre match (+2.0); mood match (+1.0); energy similarity (+1.0)
+
+2. Gym Hero - Score: 2.87
+Because: genre match (+2.0); energy similarity (+0.9)
+
+3. Rooftop Lights - Score: 1.96
+Because: mood match (+1.0); energy similarity (+1.0)
+
+4. Pocket Parade - Score: 0.99
+Because: energy similarity (+1.0)
+
+5. Night Drive Loop - Score: 0.95
+Because: energy similarity (+0.9)
 
 ---
 
