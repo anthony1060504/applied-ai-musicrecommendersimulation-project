@@ -68,8 +68,8 @@ def score_song(user_prefs: Dict, song: Dict) -> Tuple[float, List[str]]:
 
     favorite_genre = user_prefs.get("favorite_genre", user_prefs.get("genre"))
     if favorite_genre is not None and song.get("genre") == favorite_genre:
-        score += 2.0
-        reasons.append("genre match (+2.0)")
+        score += 1.0
+        reasons.append("genre match (+1.0)")
 
     favorite_mood = user_prefs.get("favorite_mood", user_prefs.get("mood"))
     if favorite_mood is not None and song.get("mood") == favorite_mood:
@@ -97,9 +97,12 @@ def score_song(user_prefs: Dict, song: Dict) -> Tuple[float, List[str]]:
         else:
             similarity = 1.0 - abs(song_value - target)
 
-        score += similarity
+        weighted_similarity = similarity * 2.0 if feature == "energy" else similarity
+        score += weighted_similarity
         if similarity > 0:
-            reasons.append(f"{feature.removesuffix('_bpm')} similarity (+{similarity:.1f})")
+            reasons.append(
+                f"{feature.removesuffix('_bpm')} similarity (+{weighted_similarity:.1f})"
+            )
 
     return score, reasons
 
