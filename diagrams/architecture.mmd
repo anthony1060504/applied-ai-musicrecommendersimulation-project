@@ -1,11 +1,11 @@
 flowchart TD
-    %% Planned extension architecture; components are not all implemented yet.
+    %% Implemented extension architecture. Live Gemini evaluation requires a local key.
     %% Presets supply supported choices, not a claimed RAG implementation.
     %% User confirmation is required on both AI and manual fallback paths.
 
     Input["User input<br/>Listening request and optional context"]
     Presets[("Preset catalog<br/>Supported profiles and settings")]
-    AI["AI profile interpreter<br/>Propose a preset and explain<br/>stated versus inferred preferences"]
+    AI["Gemini profile interpreter<br/>Propose a preset and explain<br/>stated versus inferred preferences"]
     Guard{"Output guardrails<br/>Valid structure, supported preset,<br/>allowed values and usable interpretation?"}
     Fallback["Safe fallback<br/>Explain the issue and offer<br/>manual preset selection"]
     Human["Human review and correction<br/>Accept or replace preset; edit preferences;<br/>choose No preference; confirm"]

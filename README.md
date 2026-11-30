@@ -1,199 +1,130 @@
-# 🎵 Music Recommender Simulation
+# RythmResonator: Explainable Music Recommendations
 
-## Project Summary
+RythmResonator turns a listening request into a reviewable preference profile using Google's Gemini API, then ranks songs with transparent feature-based scores. Listeners can correct the AI's suggestion or select a preset manually, making the system's assumptions visible before they affect recommendations.
 
-In this project you will build and explain a small music recommender system.
+## Original project and current scope
 
-Your goal is to:
+The original project, **Music Recommender Simulation**, aimed to represent songs and listener preferences as data, rank songs using a weighted scoring rule, and examine the strengths and weaknesses of the resulting recommendations. It used a small song catalog and structured preference profiles to demonstrate explainable, content-based recommendation without training a machine-learning model.
 
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
+The extension provides a Streamlit interface, five listening presets plus a blank custom profile, Gemini interpretation, validated structured responses, manual fallback, editable preferences, and mandatory confirmation. The original command-line demonstration remains available. Automated tests and running-app checks verify the application flow. The project author also tested live Gemini suggestions and reported the expected behavior for the suggested checklist. See the [Stage 4 evaluation](reports/stage4_evaluation.md) for the structured results and their limits.
 
-Replace this paragraph with your own summary of what your version does.
+## Architecture overview
 
----
+The original ranking core remains deterministic:
 
-## How The System Works
-
-Explain your design in plain language.
-
-Some prompts to answer:
-
-- What features does each `Song` use in your system
-  - For example: genre, mood, energy, tempo
-- What information does your `UserProfile` store
-- How does your `Recommender` compute a score for each song
-- How do you choose which songs to recommend
-
-You can include a simple diagram or bullet list if helpful.
-
-Real-world music recommenders use listening behavior, song characteristics, and patterns across listeners to estimate what someone may enjoy next. This project focuses on a simple, explainable content-based approach: each `Song` has genre, mood, energy, tempo, valence, danceability, and acousticness features, while a `UserProfile` stores a favorite genre and mood, target energy, and acoustic preference. The `Recommender` will compare each song's features with the user's preferences using a weighted scoring rule that rewards closer matches, then rank the songs and return the highest-scoring recommendations.
-
-### Algorithm Recipe
-
-The user profile contains a `favorite_genre`, `favorite_mood`, and numeric targets for energy, acousticness (`likes_acoustic`), tempo in BPM, valence, and danceability. The recommender evaluates every song in `data/songs.csv` and adds these points:
-
-- **+2 points** when the song's genre matches `favorite_genre`.
-- **+1 point** when the song's mood matches `favorite_mood`.
-- **Up to +1 similarity point each** for energy, acousticness, tempo, valence, and danceability.
-
-For energy, acousticness, valence, and danceability, similarity is `1 - abs(song_value - target_value)`. For tempo, similarity is `max(0, 1 - abs(song_tempo_bpm - target_tempo_bpm) / 108)`, using the current catalog's 60–168 BPM span. The scores are added, all songs are sorted from highest to lowest, and the top `K` songs are returned.
-
-### Potential Biases
-
-Genre receives twice as many points as a mood match or any single numeric feature, so the system may over-prioritize a favorite genre and miss a great match from another genre. It also represents taste with one favorite genre and mood and a small set of audio features, so it may overlook preferences that are not captured by these fields.
-
----
-
-## Getting Started
-
-### Setup
-
-1. Create a virtual environment (optional but recommended):
-
-   ```bash
-   pyth -m venv .venvon
-   source .venv/bin/activate      # Mac or Linux
-   .venv\Scripts\activate         # Windows
-
-2. Install dependencies
-
-```bash
-pip install -r requirements.txt
+```mermaid
+flowchart LR
+    Profile[Structured preference profile] --> Rank[Weighted scoring and ranking]
+    CSV[Song catalog] --> Load[CSV loader]
+    Load --> Rank
+    Rank --> Output[Top K songs, scores, and explanations]
 ```
 
-3. Run the app:
+[The extension architecture](diagrams/architecture.mmd) shows the implemented end-to-end flow. Gemini proposes a supported preset from a listening request and optional context. Pydantic validates the response structure and preset identifier; failures, ambiguity, conflicting requirements, unsupported requests, or adversarial requests lead to manual selection. Both paths require the listener to review, correct, and confirm preferences before a server-side validator passes them to the recommendation engine. Any preference edit clears the prior confirmation and results.
 
-```bash
-python -m src.main
+Structured test cases, optional minimal event logging, and an evaluation runner support reliability checks. Solid arrows represent application data flow or evaluation processing; dashed arrows represent test execution and observation. Presets constrain the AI's choices; this is not retrieval-augmented generation. The model's labels and explanations still require human review: schema validation cannot establish whether an interpretation is semantically correct.
+
+Key files:
+
+- [Streamlit application](streamlit_app.py): listening request, review, confirmation, and recommendation UI.
+- [Gemini interpreter](src/interpreter.py): system instructions, response schema, provider adapter, and safe fallback categories.
+- [Preset catalog and validator](src/profiles.py): supported settings, numeric bounds, and No preference semantics.
+- [Confirmation workflow](src/workflow.py): validation, ranking boundary, and minimal event records.
+- [Evaluation runner](src/evaluate.py) and [test cases](data/evaluation_cases.json): separate synthetic and live evaluation modes.
+- [Command-line runner](src/main.py): the three demonstration profiles and printed results.
+- [Recommendation logic](src/recommender.py): CSV loading, feature scoring, ranking, and explanations.
+- [Song catalog](data/songs.csv): 18 records with genre, mood, and numeric features.
+- [Tests](tests/test_recommender.py): automated checks for the baseline.
+- [Stage 4 evaluation](reports/stage4_evaluation.md): automated results, manual test table, failures, improvements, and limitations.
+- [Model card](model_card.md): intended use, limitations, evaluation, and responsible-AI reflection.
+
+Both the command-line runner and the reviewed UI use the function-based scoring implementation. The class-based API now delegates scoring and explanations to the same rules; its tests check reversed catalog order and specific explanation content.
+
+## Setup and execution
+
+The implementation was verified with Python 3.14.7, Streamlit 1.67.0, google-genai 3.6.1, and Pydantic 2.14.4. Other Python versions have not been verified. Manual selection, baseline examples, and offline tests require no API key. AI suggestions require a Google AI Studio key and network access.
+
+1. Clone or download this repository, then open a terminal in its root directory. Relative catalog paths depend on running commands from that directory.
+2. Create a virtual environment:
+
+   ```sh
+   python -m venv .venv
+   ```
+
+3. Activate it using the command for your shell:
+
+   Windows PowerShell:
+
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+   macOS or Linux:
+
+   ```sh
+   source .venv/bin/activate
+   ```
+
+4. Install the repository dependencies:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   ```
+
+   The scoring core uses the standard library. Streamlit provides the UI, google-genai connects to Gemini, Pydantic validates profiles and responses, and pytest runs the tests.
+
+5. To enable AI suggestions, create a key in [Google AI Studio](https://aistudio.google.com/apikey). Copy [the secrets template](.streamlit/secrets.toml.example) to `.streamlit/secrets.toml` and replace the placeholder locally. That file is ignored by Git. Alternatively set `GEMINI_API_KEY` in the environment that launches the app. Never paste the key into source code or commit it. The default model is `gemini-3.1-flash-lite`; set `GEMINI_MODEL` to override it. The CLI live evaluator reads environment variables, not Streamlit secrets.
+
+6. Start the interface:
+
+   ```sh
+   python -m streamlit run streamlit_app.py
+   ```
+
+   Describe your listening moment, select **Suggest a profile**, inspect the stated and inferred preferences, edit the settings, check the confirmation box, then select **Find my songs**. With no key or a service error, choose a preset manually and follow the same review step. Clear a numeric field or choose **No preference** to omit that feature from scoring.
+
+7. Run the original demonstration if desired:
+
+   ```sh
+   python -m src.main
+   ```
+
+8. Run the tests and offline evaluation:
+
+   ```sh
+   python -m pytest -q
+   python -m src.evaluate
+   ```
+
+The original runner uses predefined profiles; the Streamlit app accepts natural-language input. Requests and context are limited to 2,000 characters combined. Confirmed numeric features must be between 0 and 1, and tempo between 40 and 220 BPM. This tempo input range is a product constraint; the scoring formula retains its original 108 BPM scale.
+
+### Live evaluation and local records
+
+Once `GEMINI_API_KEY` is configured in your terminal, run:
+
+```sh
+python -m src.evaluate --live --repeats 3
 ```
 
-### Running Tests
+This makes up to 21 API calls using seven nonempty authored requests; an eighth empty-input case is rejected locally. It may incur provider charges. The runner saves separate JSON and Markdown reports, including expected versus actual status/preset, validated responses, elapsed time, and consistency across repetitions. Live responses must be reviewed before using them as portfolio examples. Offline fixtures are never used by the application as pretend AI responses.
 
-Run the starter tests with:
+The optional sidebar logging switch writes timestamps, event types, success flags, and correction flags to ignored local `logs/events.jsonl`. It records no raw request, API key, or AI response text. Log-write failures display a warning without blocking ranking. Use `python -m src.evaluate --events logs/events.jsonl` to include aggregate validation, fallback, and AI-preset correction counts in the report. Counts describe events, not unique people or AI accuracy. AI requests do send the listening request and context to Google; provider handling is governed by [Google's Gemini API terms](https://ai.google.dev/gemini-api/terms), not by the local logging setting.
 
-```bash
-pytest
+## Sample interactions
+
+These are actual baseline recommender outputs verified on November 29, 2026. Each example shows the input profile and the first three of five returned recommendations. They demonstrate the scoring core, not a generative-AI conversation. The author-reported live interactions are summarized in the [manual evaluation table](reports/stage4_evaluation.md#manual-evaluation-record); verbatim AI responses were not captured. The synthetic responses in [the offline report](reports/offline_evaluation.json) are explicitly labeled test fixtures.
+
+### 1. High energy with a melancholic mood
+
+Input:
+
+```python
+{"favorite_mood": "melancholic", "target_energy": 0.95, "target_tempo_bpm": 160}
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+Output:
 
----
-
-## Sample Recommendation Output
-
-Paste a sample of your recommender's output here as a text block so a reader can see what it produces:
-
-```
-Loaded songs: 18
-User profile: genre=pop, mood=happy, energy=0.8
-
-Top recommendations:
-
-1. Sunrise City - Score: 3.98
-Because: genre match (+2.0); mood match (+1.0); energy similarity (+1.0)
-
-2. Gym Hero - Score: 2.87
-Because: genre match (+2.0); energy similarity (+0.9)
-
-3. Rooftop Lights - Score: 1.96
-Because: mood match (+1.0); energy similarity (+1.0)
-
-4. Pocket Parade - Score: 0.99
-Because: energy similarity (+1.0)
-
-5. Night Drive Loop - Score: 0.95
-Because: energy similarity (+0.9)
-
-```
-
-```
-Loading songs from data/songs.csv...
-Loaded songs: 18
-
-Profile: High-Energy Melancholic
-Preferences: favorite_mood=melancholic, target_energy=0.95, target_tempo_bpm=160
-Top recommendations:
-
-1. Iron Bloom - Score: 1.92
-Because: energy similarity (+1.0); tempo similarity (+0.9)
-
-2. Storm Runner - Score: 1.89
-Because: energy similarity (+1.0); tempo similarity (+0.9)
-
-3. Gym Hero - Score: 1.72
-Because: energy similarity (+1.0); tempo similarity (+0.7)
-
-4. Blue Hour - Score: 1.64
-Because: mood match (+1.0); energy similarity (+0.4); tempo similarity (+0.2)
-
-5. Sunrise City - Score: 1.48
-Because: energy similarity (+0.9); tempo similarity (+0.6)
-
-
-Profile: Unseen Preferences, Extreme Targets
-Preferences: favorite_genre=hyperpop, favorite_mood=euphoric, target_energy=1.2, target_tempo_bpm=240, target_valence=-0.5, target_danceability=1.4
-Top recommendations:
-
-1. Iron Bloom - Score: 1.33
-Because: energy similarity (+0.8); tempo similarity (+0.3); valence similarity (+0.1); danceability similarity (+0.1)
-
-2. Storm Runner - Score: 1.18
-Because: energy similarity (+0.7); tempo similarity (+0.2); valence similarity (+0.0); danceability similarity (+0.3)
-
-3. Gym Hero - Score: 0.94
-Because: energy similarity (+0.7); danceability similarity (+0.5)
-
-4. Night Drive Loop - Score: 0.89
-Because: energy similarity (+0.6); valence similarity (+0.0); danceability similarity (+0.3)
-
-5. Pocket Parade - Score: 0.72
-Because: energy similarity (+0.6); danceability similarity (+0.5)
-
-
-Profile: Metal, Serene, Low-Energy Acoustic
-Preferences: favorite_genre=metal, favorite_mood=serene, target_energy=0.2, likes_acoustic=True, target_tempo_bpm=60
-Top recommendations:
-
-1. Glasshouse Waltz - Score: 3.82
-Because: mood match (+1.0); energy similarity (+1.0); acousticness similarity (+0.9); tempo similarity (+0.9)
-
-2. Spacewalk Thoughts - Score: 2.84
-Because: energy similarity (+0.9); acousticness similarity (+0.9); tempo similarity (+1.0)
-
-3. Library Rain - Score: 2.60
-Because: energy similarity (+0.9); acousticness similarity (+0.9); tempo similarity (+0.9)
-
-4. Coffee Shop Stories - Score: 2.44
-Because: energy similarity (+0.8); acousticness similarity (+0.9); tempo similarity (+0.7)
-
-5. Focus Flow - Score: 2.39
-Because: energy similarity (+0.8); acousticness similarity (+0.8); tempo similarity (+0.8)
-
-```
-
----
-
-## Experiments You Tried
-
-I tested a weight shift that changed the genre-match bonus from +2 to +1 and doubled energy similarity. The top three songs for the High-Energy Melancholic profile stayed the same, but Sunrise City and Rooftop Lights moved above Blue Hour. Blue Hour still matched the requested melancholic mood, but the higher energy weight favored tracks whose energy was closer to the high target. This shows how changing feature weights can change rankings even when the user's preferences stay fixed.
-
-For the Unseen Preferences, Extreme Targets profile, none of the songs matched the requested genre or mood, so the genre weight change had no effect. Doubling energy increased the scores and kept the same five songs in the same order. For the Metal, Serene, Low-Energy Acoustic profile, Glasshouse Waltz remained first and the top-five order was unchanged; the stronger energy weight raised scores but did not outweigh its mood, acousticness, and tempo matches. These profiles show that a weight change can alter scores without necessarily changing every ranking.
-
-Tempo and valence were already part of the scoring logic before this experiment, so I did not add them or change their weights. Tempo continued to contribute to the profiles that specified a tempo target, while valence contributed to the extreme-target profile. The experiment specifically tested the relative importance of energy and genre.
-
-
-```
-
-Loading songs from data/songs.csv...
-Loaded songs: 18
-
-Profile: High-Energy Melancholic
-Preferences: favorite_mood=melancholic, target_energy=0.95, target_tempo_bpm=160
-Top recommendations:
-
+```text
 1. Iron Bloom - Score: 2.91
 Because: energy similarity (+2.0); tempo similarity (+0.9)
 
@@ -202,18 +133,25 @@ Because: energy similarity (+1.9); tempo similarity (+0.9)
 
 3. Gym Hero - Score: 2.70
 Because: energy similarity (+2.0); tempo similarity (+0.7)
+```
 
-4. Sunrise City - Score: 2.35
-Because: energy similarity (+1.7); tempo similarity (+0.6)
+The leading songs match energy and tempo but not the requested mood, illustrating a conflict between weighted preferences.
 
-5. Rooftop Lights - Score: 2.29
-Because: energy similarity (+1.6); tempo similarity (+0.7)
+### 2. Unsupported labels and extreme numeric targets
 
+Input:
 
-Profile: Unseen Preferences, Extreme Targets
-Preferences: favorite_genre=hyperpop, favorite_mood=euphoric, target_energy=1.2, target_tempo_bpm=240, target_valence=-0.5, target_danceability=1.4
-Top recommendations:
+```python
+{
+    "favorite_genre": "hyperpop", "favorite_mood": "euphoric",
+    "target_energy": 1.2, "target_tempo_bpm": 240,
+    "target_valence": -0.5, "target_danceability": 1.4
+}
+```
 
+Output:
+
+```text
 1. Iron Bloom - Score: 2.09
 Because: energy similarity (+1.5); tempo similarity (+0.3); valence similarity (+0.1); danceability similarity (+0.1)
 
@@ -222,18 +160,24 @@ Because: energy similarity (+1.4); tempo similarity (+0.2); valence similarity (
 
 3. Gym Hero - Score: 1.67
 Because: energy similarity (+1.5); danceability similarity (+0.5)
+```
 
-4. Night Drive Loop - Score: 1.44
-Because: energy similarity (+1.1); valence similarity (+0.0); danceability similarity (+0.3)
+The legacy runner still ranks these inputs directly. The new UI workflow rejects these unsupported labels and out-of-range targets before ranking. This example preserves evidence of the original failure mode. Very small positive contributions can round to `+0.0` in legacy explanations.
 
-5. Pocket Parade - Score: 1.31
-Because: energy similarity (+1.2); danceability similarity (+0.5)
+### 3. Serene, low-energy, acoustic preferences with metal as the favorite genre
 
+Input:
 
-Profile: Metal, Serene, Low-Energy Acoustic
-Preferences: favorite_genre=metal, favorite_mood=serene, target_energy=0.2, likes_acoustic=True, target_tempo_bpm=60
-Top recommendations:
+```python
+{
+    "favorite_genre": "metal", "favorite_mood": "serene",
+    "target_energy": 0.2, "likes_acoustic": True, "target_tempo_bpm": 60
+}
+```
 
+Output:
+
+```text
 1. Glasshouse Waltz - Score: 4.80
 Because: mood match (+1.0); energy similarity (+2.0); acousticness similarity (+0.9); tempo similarity (+0.9)
 
@@ -242,37 +186,38 @@ Because: energy similarity (+1.8); acousticness similarity (+0.9); tempo similar
 
 3. Library Rain - Score: 3.45
 Because: energy similarity (+1.7); acousticness similarity (+0.9); tempo similarity (+0.9)
-
-4. Coffee Shop Stories - Score: 3.27
-Because: energy similarity (+1.7); acousticness similarity (+0.9); tempo similarity (+0.7)
-
-5. Focus Flow - Score: 3.19
-Because: energy similarity (+1.6); acousticness similarity (+0.8); tempo similarity (+0.8)
-
 ```
----
 
-## Limitations and Risks
+Several close feature matches can outweigh the favorite-genre bonus. Scores use full precision internally; displayed contributions are rounded and may not sum exactly to the displayed score.
 
-- The catalog contains only 18 songs, and some moods, such as melancholic, have very few examples.
-- In our experiment, doubling the energy weight pushed the only melancholic match out of the High-Energy Melancholic profile's top five, so energy can outweigh a user's mood preference.
-- The recommender uses song metadata and audio features; it does not consider lyrics, listening history, or context such as why someone wants a particular mood.
-- The numeric similarity formulas assume reasonable target values, so extreme or out-of-range preferences may produce rankings that do not reflect a user's actual taste.
+## Design decisions and trade-offs
 
-You will go deeper on this in your model card.
+**Deterministic, content-based ranking.** Explicit rules are easy to reproduce and inspect without training data or an external service. They do not learn from listening history or feedback, and their scores are not probabilities of enjoyment.
 
----
+**Weighted preferences.** Genre matches earn 2 points and mood matches earn 1 point. Energy contributes `2 * (1 - abs(song_value - target))`; valence, danceability, and acousticness each contribute `1 - abs(song_value - target)`. Acoustic preference maps to a target of 1 for true and 0 for false. Tempo contributes `max(0, 1 - abs(song_bpm - target_bpm) / 108)`, using the catalog's 60–168 BPM span. Missing targets contribute nothing. Equal scores preserve catalog order.
+
+This makes energy as influential as genre, but a mood match can be outweighed. The fixed tempo scale is simple but would need review if the catalog changes. Numeric similarities other than tempo are not clamped, so extreme targets can create negative contributions that the positive-match explanations omit.
+
+**AI interpretation separated from ranking.** Gemini selects a preset and provides a short explanation rather than generating songs or scores. The model uses [structured JSON output](https://ai.google.dev/gemini-api/docs/structured-output), followed by independent validation. Presets reduce unsupported choices, but may miss nuance and exact numeric preferences. Every preset value is visibly editable. Temperature is set to zero to reduce variability, but this does not guarantee identical model responses.
+
+**Bounded service use.** API calls happen only when the listener requests a suggestion, with a 20-second SDK timeout and one attempt. Widget edits do not repeatedly call Gemini. Failures produce safe messages and manual selection. No AI-generated confidence score is presented as measured reliability.
+
+## Testing summary
+
+On November 29, 2026, the original demonstration completed and the extension suite reported **65 passed** on Python 3.14.7. Type checking with `ty` passed. The running Streamlit app was checked through its local agent API: manual selection worked, unconfirmed ranking was blocked, confirmation produced recommendations, and edits cleared prior results.
+
+The function-based tests check CSV numeric conversion, weighted scores and reasons, documented preference keys, tempo scaling and its zero floor, missing targets, top-K ordering, and preservation of catalog order in the input data. The demo confirms that all three profiles produce scores and explanations.
+
+The new tests cover invalid and oversized input, malformed or unsupported responses, service errors, numeric bounds and nonfinite values, confirmation enforcement, No preference behavior, correction flags, logging failures, and UI state changes. Mocked Gemini responses test software integration without network access. The class-based starter tests were strengthened after discovering they passed placeholder implementations; both the code and tests are now corrected.
+
+The [offline evaluation report](reports/offline_evaluation.md) records **11/11 synthetic checks passed**. These checks exercise clear, vague, conflicting, unsupported, adversarial, empty, malformed, unknown-preset, and service-failure cases. They do **not** measure Gemini's language understanding. The author subsequently reported expected behavior for the manual checklist, including clear, vague, unsupported, conflicting, and adversarial requests. The [Stage 4 report](reports/stage4_evaluation.md) records these observations separately from the synthetic checks. Broad model accuracy, repeated-run consistency, and listener satisfaction remain unmeasured.
+
+An earlier documented experiment reduced the genre bonus from 2 to 1 and doubled energy's weight. Blue Hour dropped out of the high-energy melancholic profile's top five, while the other two profiles retained their ranking order. The current implementation restores genre to 2 and retains doubled energy. Those historical findings illustrate weight sensitivity; the earlier experiment was not rerun as part of this documentation update.
+
+During manual setup, missing-key feedback exposed a configuration problem. Project-relative settings loading, a key-loaded indicator, and clearing stale missing-key messages improved that flow; regression tests cover the fix. The author then reported that the suggested tests behaved as expected. Stage 4 is documented through automated checks and a parseable human-evaluation table. Follow-up work includes recorded repeated live trials, closer review of stated-versus-inferred explanations, and listener feedback with a broader catalog.
 
 ## Reflection
 
-Read and complete `model_card.md`:
+This project illustrates how recommendation behavior emerges from data representation and scoring choices. A system can calculate exactly what its rules specify while still missing a listener's intent, especially when mood and energy preferences conflict. Testing both ordinary and difficult profiles makes those trade-offs visible and helps identify the next useful improvement.
 
-[**Model Card**](model_card.md)
-
-Write 1 to 2 paragraphs here about what you learned:
-
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
-
-
-
+The graded reflection on AI collaboration, accepted and revised suggestions, and system limitations belongs in the [model card](model_card.md). Its remaining personal-reflection prompt must be completed before submission.

@@ -38,6 +38,7 @@ def test_recommend_returns_songs_sorted_by_score():
         likes_acoustic=False,
     )
     rec = make_small_recommender()
+    rec.songs.reverse()  # Ranking must not simply return catalog order.
     results = rec.recommend(user, k=2)
 
     assert len(results) == 2
@@ -59,6 +60,8 @@ def test_explain_recommendation_returns_non_empty_string():
     explanation = rec.explain_recommendation(user, song)
     assert isinstance(explanation, str)
     assert explanation.strip() != ""
+    assert "genre match (+2.0)" in explanation
+    assert "energy similarity (+2.0)" in explanation
 
 
 def test_load_songs_converts_csv_values(tmp_path):

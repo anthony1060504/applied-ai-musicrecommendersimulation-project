@@ -1,5 +1,5 @@
-from typing import List, Dict, Tuple, Optional
-from dataclasses import dataclass
+from typing import List, Dict, Tuple
+from dataclasses import asdict, dataclass
 import csv
 
 @dataclass
@@ -39,12 +39,15 @@ class Recommender:
         self.songs = songs
 
     def recommend(self, user: UserProfile, k: int = 5) -> List[Song]:
-        # TODO: Implement recommendation logic
-        return self.songs[:k]
+        return sorted(
+            self.songs,
+            key=lambda song: score_song(asdict(user), asdict(song))[0],
+            reverse=True,
+        )[:max(k, 0)]
 
     def explain_recommendation(self, user: UserProfile, song: Song) -> str:
-        # TODO: Implement explanation logic
-        return "Explanation placeholder"
+        _, reasons = score_song(asdict(user), asdict(song))
+        return "; ".join(reasons) or "No matching preferences"
 
 def load_songs(csv_path: str) -> List[Dict]:
     """Load song dictionaries from a CSV file with numeric fields converted."""
