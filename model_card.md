@@ -55,7 +55,29 @@ Response validation checks required fields, allowed statuses, supported preset i
 
 Optional local event logging is off by default. When enabled, it records only timestamps, event categories, success flags, and correction flags to an ignored local file. A write failure produces a visible warning without blocking recommendations. Synthetic and live evaluation reports deliberately retain the authored test inputs and validated model responses for review; use only nonsensitive test cases. Local logging choices do not control Google's storage or use of API inputs: consult the [Gemini API terms](https://ai.google.dev/gemini-api/terms) for the applicable account/service terms. No zero-retention guarantee is made.
 
-## Responsible-AI reflection — submission draft
+## Stage 5. Reflection and Ethics: Thinking Critically About Your AI
+
+### What are the limitations or biases in my system?
+
+My system can only recommend from 18 songs and interpret requests through five presets. This narrow selection favors the genres, moods, and listening goals already represented in the catalog. It cannot represent everyone's musical taste or cultural understanding of a mood. The genre and mood labels and numeric features are taken as supplied, and their provenance and accuracy have not been established. Gemini may also interpret language through associations that do not match the listener's meaning; I have not measured that bias across languages or groups of listeners.
+
+The ranking weights reflect design choices rather than learned listener preferences. The earlier weight experiment displaced a melancholic match when energy was emphasized, showing that a mathematically correct ranking can still miss what matters to a person. Catalog order also breaks ties, so selecting No preference for every field produces an ordering without evidence that those songs are better choices. Scores and explanations should therefore be read as descriptions of the formula, not objective judgments of music quality or predictions of enjoyment.
+
+Human review, editable preferences, and manual fallback help users correct these limitations, but they do not remove them. A broader catalog, clearer data provenance, and feedback from diverse listeners would be needed before making stronger claims about usefulness or fairness.
+
+### Could my AI be misused, and how would I prevent that?
+
+Someone could present its recommendations as an assessment of a person's emotions or mental health, or treat its scores as proof of their taste. A future operator could also change the weights to promote particular songs while describing the results as neutral. I would limit claims to music exploration, keep ranking rules visible, and disclose any promotional influence. The current system is not designed or evaluated for diagnosis or consequential decisions about people.
+
+A user could enter sensitive personal details into a listening request or try to make the model ignore its instructions. Requests sent through Suggest a profile go to Google's Gemini API. Existing safeguards keep the API key out of the prompt, validate responses against supported presets, display model text as plain text, require confirmation, and offer manual selection when interpretation fails. Optional application event logging excludes raw prompts, responses, and keys. The [configuration example](.streamlit/secrets.toml.example) contains a placeholder; real credentials belong in the ignored private configuration or an environment variable.
+
+These measures reduce risk without guaranteeing prevention. Before wider deployment, I would add a clear reminder to avoid sensitive information, review provider data-handling terms, and introduce request limits to reduce API abuse and unexpected costs. Evaluation reports retain test inputs and validated responses, so I would continue using nonsensitive test cases. One successful adversarial test is not evidence that every prompt-injection attempt will fail.
+
+### What surprised me while testing my AI's reliability?
+
+ The most surprising finding was that passing tests could hide unfinished behavior. Two starter tests accepted catalog-order output and a placeholder explanation. Strengthening the assertions and implementing shared scoring made those tests meaningful. This taught me to ask whether a test would actually fail when the feature is broken.
+
+The configuration problem was another useful lesson: a valid saved key did not immediately translate into a working experience in the earlier session. Clear configuration loading and status feedback mattered alongside model behavior. The [Stage 4 report](reports/stage4_evaluation.md) records 65 passing automated tests, 11 passing synthetic fixtures, and successful author-reported manual checks. Those are different kinds of evidence: synthetic fixtures check application handling, while the small manual checklist gives limited evidence about live interpretation. Neither proves broad accuracy, fairness, or consistency across repeated requests.
 
 ### How I collaborated with AI
 
@@ -63,16 +85,18 @@ I used an AI coding assistant to review the original documentation, implementati
 
 ### One suggestion I accepted
 
-I accepted the suggestion to rewrite the documentation while preserving the original project's name and useful experimental findings. This gives readers a clear account of the project's foundation and makes the effects of earlier scoring decisions visible.
+My initial idea was to take a user's listening prompt and provide a preset profile. I accepted the AI coding assistant's suggestion for how to implement that idea: use Gemini to interpret the request and select from a small set of supported listening presets, then pass the confirmed profile to the existing recommendation algorithm. For example, a request for quiet lofi music for studying could lead to the Quiet focus preset, whose preference settings the user can review before generating recommendations.
 
-### One suggestion I rejected or revised — author input required
+I accepted this approach because it connected natural language input to the scoring system we already had and kept the project manageable. Predefined profiles gave us concrete outputs to validate and test, while the existing scoring rules kept song rankings explainable. This helped turn my idea into an implementable workflow, with the understood limitation that five presets cannot capture every listening request.
 
-**Before submission, replace this paragraph with a real example:** What did the AI suggest? What did you reject or change, why, and what did you do instead? The available conversation does not establish a specific rejected or revised AI suggestion, so one has not been invented here.
+### One suggestion I revised through discussion
 
-### What the system's limitations taught me
+In Stage 1, the AI proposed: “The user sees the interpretation, its rationale, and controls to correct it.” I did not accept that part of the plan as written because it was unclear how much control the user would have. I asked, “For ‘4. The user sees the interpretation, its rationale, and controls to correct it.’, to what extent of control would the user have over the interpretation to correct it?” I was initially skeptical that giving users control over the interpretation might undermine the work of the AI.
 
-The weight experiment shows that a recommendation can follow its rules correctly while missing an important preference. Higher energy weighting displaced a melancholic match, and unsupported legacy inputs still generated plausible-looking results. These behaviors reinforce the need to inspect examples, validate inputs, and distinguish a convincing explanation from evidence that the system understood the listener. The language-model integration adds a separate interpretation problem: passing schema checks and mock tests does not show that Gemini understood a real request. Meaningful user correction and live evaluation are both necessary.
+Through conversation and further explanation, we revised this part of the plan to make the controls concrete. The AI proposes a listening preset and explains its interpretation; the user can review and edit the supported preferences, including genre, mood, energy, tempo, valence, danceability, and acoustic preference, before confirming the profile. Those edits stay within the application's supported labels and numeric ranges. The recommendation algorithm then ranks songs using the confirmed profile, and later edits require confirmation again.
+
+This discussion clarified the purpose of user control for me. The AI still helps translate a natural-language request into a usable starting point, while the listener can correct assumptions that do not reflect their intent. I revised the suggestion because the original wording was too vague to judge how that balance would work. Making the controls explicit gave us a clearer plan to implement and test.
 
 ## Next steps
 
-Extend the completed manual checklist with recorded live trials, including the model identifier, exact responses, and repeated-run outcomes. Record model failures and any resulting prompt or preset changes rather than replacing failed evidence. Evaluate a broader catalog with listener feedback and review whether the supported presets are sufficiently expressive. Complete the personal reflection above before treating this model card as submission-ready.
+Extend the completed manual checklist with recorded live trials, including the model identifier, exact responses, and repeated-run outcomes. Record model failures and any resulting prompt or preset changes rather than replacing failed evidence. Evaluate a broader catalog with listener feedback and review whether the supported presets are sufficiently expressive.

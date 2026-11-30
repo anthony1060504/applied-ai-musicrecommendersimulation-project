@@ -36,7 +36,7 @@ Key files:
 - [Song catalog](data/songs.csv): 18 records with genre, mood, and numeric features.
 - [Tests](tests/test_recommender.py): automated checks for the baseline.
 - [Stage 4 evaluation](reports/stage4_evaluation.md): automated results, manual test table, failures, improvements, and limitations.
-- [Model card](model_card.md): intended use, limitations, evaluation, and responsible-AI reflection.
+- [Model card](model_card.md): intended use, limitations, evaluation, and the completed Stage 5 reflection on ethics and AI collaboration.
 
 Both the command-line runner and the reviewed UI use the function-based scoring implementation. The class-based API now delegates scoring and explanations to the same rules; its tests check reversed catalog order and specific explanation content.
 
@@ -216,8 +216,12 @@ An earlier documented experiment reduced the genre bonus from 2 to 1 and doubled
 
 During manual setup, missing-key feedback exposed a configuration problem. Project-relative settings loading, a key-loaded indicator, and clearing stale missing-key messages improved that flow; regression tests cover the fix. The author then reported that the suggested tests behaved as expected. Stage 4 is documented through automated checks and a parseable human-evaluation table. Follow-up work includes recorded repeated live trials, closer review of stated-versus-inferred explanations, and listener feedback with a broader catalog.
 
-## Reflection
+## Stage 5: Reflection and ethics
 
-This project illustrates how recommendation behavior emerges from data representation and scoring choices. A system can calculate exactly what its rules specify while still missing a listener's intent, especially when mood and energy preferences conflict. Testing both ordinary and difficult profiles makes those trade-offs visible and helps identify the next useful improvement.
+The full [Stage 5 reflection](model_card.md#stage-5-reflection-and-ethics-thinking-critically-about-your-ai) documents limitations and bias, possible misuse and safeguards, surprises during reliability testing, and collaboration with an AI coding assistant.
 
-The graded reflection on AI collaboration, accepted and revised suggestions, and system limitations belongs in the [model card](model_card.md). Its remaining personal-reflection prompt must be completed before submission.
+The small catalog, five presets, and designer-selected weights limit whose preferences the system can represent. A ranking can follow its rules correctly while missing a listener's intent, especially when mood and energy conflict. Recommendations are for music exploration; their scores do not establish enjoyment or assess a person's emotional state. Existing safeguards include validated profiles, editable preferences, mandatory confirmation, manual fallback, and minimal local event logging. Broader listener evaluation and request limits before wider deployment remain follow-up work.
+
+Reliability testing showed that passing tests can hide unfinished behavior: two starter tests accepted placeholder implementations until their assertions were strengthened. Configuration problems also showed that reliable AI use depends on setup and clear feedback. Automated checks, synthetic fixtures, and the small author-reported live checklist provide different kinds of evidence and do not establish broad model accuracy or fairness.
+
+In collaboration with the AI coding assistant, the author accepted the proposed implementation of their initial idea: map a listening prompt to a supported preset, then use the confirmed profile with the existing scoring algorithm. This kept the scope manageable and the results explainable and testable. The author also questioned the vague proposal to give users controls to correct the interpretation, initially concerned that this could undermine the AI's work. Discussion refined the plan into specific, validated preference controls and a confirmation step, making the balance between AI assistance and listener choice concrete.
