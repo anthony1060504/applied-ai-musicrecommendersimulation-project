@@ -102,9 +102,9 @@ def test_score_song_returns_recipe_score_and_reasons():
 
     score, reasons = score_song(user_prefs, song)
 
-    assert score == 8.0
+    assert score == 9.0
     assert reasons == [
-        "genre match (+1.0)",
+        "genre match (+2.0)",
         "mood match (+1.0)",
         "energy similarity (+2.0)",
         "acousticness similarity (+1.0)",
@@ -124,9 +124,9 @@ def test_score_song_uses_documented_keys_and_tempo_scaling():
 
     score, reasons = score_song(user_prefs, song)
 
-    assert score == 2.5
+    assert score == 3.5
     assert reasons == [
-        "genre match (+1.0)",
+        "genre match (+2.0)",
         "energy similarity (+1.0)",
         "tempo similarity (+0.5)",
     ]
@@ -157,6 +157,6 @@ def test_recommend_songs_returns_top_k_ranked_without_mutating_catalog():
     )
 
     assert [song["title"] for song, _, _ in recommendations] == ["Best Match", "Genre Match"]
-    assert [score for _, score, _ in recommendations] == [4.0, 3.0]
-    assert recommendations[0][2] == "genre match (+1.0); mood match (+1.0); energy similarity (+2.0)"
+    assert [score for _, score, _ in recommendations] == [5.0, 4.0]
+    assert recommendations[0][2] == "genre match (+2.0); mood match (+1.0); energy similarity (+2.0)"
     assert [song["id"] for song in songs] == original_ids

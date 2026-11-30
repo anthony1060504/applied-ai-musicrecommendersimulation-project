@@ -1,0 +1,50 @@
+flowchart TD
+    %% Planned extension architecture; components are not all implemented yet.
+    %% Presets supply supported choices, not a claimed RAG implementation.
+    %% User confirmation is required on both AI and manual fallback paths.
+
+    Input["User input<br/>Listening request and optional context"]
+    Presets[("Preset catalog<br/>Supported profiles and settings")]
+    AI["AI profile interpreter<br/>Propose a preset and explain<br/>stated versus inferred preferences"]
+    Guard{"Output guardrails<br/>Valid structure, supported preset,<br/>allowed values and usable interpretation?"}
+    Fallback["Safe fallback<br/>Explain the issue and offer<br/>manual preset selection"]
+    Human["Human review and correction<br/>Accept or replace preset; edit preferences;<br/>choose No preference; confirm"]
+    Validate{"Profile validator<br/>Confirmed settings valid?"}
+    Rank["Recommendation engine<br/>Score and rank songs using<br/>the confirmed preferences"]
+    Songs[("Song catalog<br/>data/songs.csv")]
+    Output["Output<br/>Top K songs with scores<br/>and feature-based explanations"]
+
+    Input --> AI
+    Presets --> AI
+    Presets --> Guard
+    AI --> Guard
+    AI -- "Service failure" --> Fallback
+    Guard -- "Pass" --> Human
+    Guard -- "Invalid or ambiguous" --> Fallback
+    Presets --> Fallback
+    Fallback --> Human
+    Human -- "Confirmed profile" --> Validate
+    Validate -- "Fix invalid settings" --> Human
+    Validate -- "Valid" --> Rank
+    Songs --> Rank
+    Rank --> Output
+
+    subgraph Reliability["Reliability and evaluation"]
+        Cases["Structured test cases<br/>Clear, vague, conflicting, unsupported<br/>and adversarial requests"]
+        Tester["Test runner and evaluator<br/>Profile quality, consistency,<br/>guardrails and ranking correctness"]
+        Logs["Minimal event logging<br/>Validation outcomes, fallback events,<br/>and correction flags; no raw prompts by default"]
+        Report["Evaluation report<br/>Failures and measured results<br/>for developer review and improvement"]
+        Cases --> Tester
+        Logs --> Tester
+        Tester --> Report
+    end
+
+    Tester -. "Test inputs and repeated runs" .-> AI
+    Guard -. "Validation outcomes" .-> Logs
+    Fallback -. "Fallback events" .-> Logs
+    Human -. "Correction flags" .-> Logs
+    Validate -. "Validation outcomes" .-> Logs
+    Output -. "Test-run results" .-> Tester
+
+    %% Solid arrows show application data flow or evaluation processing.
+    %% Dashed arrows show test execution and observation.
